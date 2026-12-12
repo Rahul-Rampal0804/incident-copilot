@@ -1,0 +1,16 @@
+# Free: Groq free tier (no credit card). Get a key at https://console.groq.com/keys
+#   export GROQ_API_KEY=...
+#   SPRING_PROFILES_ACTIVE=groq mvn spring-boot:run
+# Model names change: check https://console.groq.com/docs/models for one that supports tool use.
+copilot:
+  llm:
+    provider: openai-compatible
+    base-url: https://api.groq.com/openai/v1
+    api-key-env: GROQ_API_KEY
+    model: ${GROQ_MODEL:openai/gpt-oss-120b}
+    max-output-tokens: 4096
+  pricing:   # free tier: report $0
+    input-per-m-tok: 0
+    output-per-m-tok: 0
+    cache-write-per-m-tok: 0
+    cache-read-per-m-tok: 0

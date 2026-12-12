@@ -1,0 +1,24 @@
+# Activate with: SPRING_PROFILES_ACTIVE=infra (after `docker compose up -d`)
+spring:
+  autoconfigure:
+    exclude: []
+  datasource:
+    url: jdbc:postgresql://localhost:5432/copilot
+    username: copilot
+    password: copilot
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: incident-copilot
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+
+copilot:
+  vector-store: pgvector
+  alerts:
+    transport: kafka

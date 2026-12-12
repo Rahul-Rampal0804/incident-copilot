@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Copilot</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#e6e8ee; --muted:#8b93a7; --accent:#6ea8fe;
+          --ok:#3fb950; --warn:#d29922; --bad:#f85149; --violet:#a371f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:16px; margin:0; }
+  header span { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns:320px 1fr; height:calc(100vh - 53px); }
+  aside { border-right:1px solid var(--line); overflow:auto; padding:14px; }
+  section { overflow:auto; padding:18px 22px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:16px 0 8px; }
+  button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 10px;
+           cursor:pointer; font:inherit; text-align:left; width:100%; margin-bottom:6px; }
+  button:hover { border-color:var(--accent); }
+  button.small { width:auto; padding:4px 10px; margin:0 6px 0 0; }
+  button.approve { border-color:var(--ok); color:var(--ok); }
+  button.reject { border-color:var(--bad); color:var(--bad); }
+  .sev { font-size:11px; font-weight:600; padding:1px 6px; border-radius:4px; margin-right:6px; background:#2d333b; }
+  .SEV1 { background:#5c1d1d; color:#ffb4b0; } .SEV2 { background:#5a3d0a; color:#ffd58a; } .SEV3 { background:#1f3a5f; color:#a9d1ff; }
+  .inc { padding:8px 10px; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; cursor:pointer; }
+  .inc.active { border-color:var(--accent); }
+  .status { font-size:11px; color:var(--muted); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:14px; }
+  .diag h3 { margin:0 0 6px; font-size:15px; }
+  .diag ul { margin:6px 0; padding-left:18px; }
+  .meta { color:var(--muted); font-size:12px; }
+  .step { border-left:3px solid var(--line); padding:6px 12px; margin:0 0 8px; }
+  .step .t { font-weight:600; font-size:13px; }
+  .step pre { white-space:pre-wrap; word-break:break-word; margin:4px 0 0; font:12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color:#c9d1d9; max-height:260px; overflow:auto; }
+  .ALERT { border-color:var(--bad); } .THINKING { border-color:var(--violet); } .TOOL_CALL { border-color:var(--accent); }
+  .TOOL_RESULT { border-color:#30363d; } .SECURITY { border-color:var(--warn); background:#2a2210; }
+  .APPROVAL { border-color:var(--ok); } .DIAGNOSIS { border-color:var(--ok); } .ERROR { border-color:var(--bad); background:#2a1414; }
+  .USAGE { border-color:var(--muted); }
+  .kind { font-size:10px; letter-spacing:.06em; color:var(--muted); margin-right:6px; }
+  .empty { color:var(--muted); padding:40px 0; text-align:center; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Incident Copilot</h1>
+  <span>Tool-calling LLM agent + hybrid RAG, with human approval for every action</span>
+</header>
+<main>
+  <aside>
+    <h2>Trigger a scenario</h2>
+    <div id="scenarios"></div>
+    <button class="small" onclick="resetEnv()">Reset telemetry</button>
+    <h2>Incidents</h2>
+    <div id="incidents"><div class="meta">None yet.</div></div>
+    <h2>Retrieval eval</h2>
+    <button onclick="runEval()">Run BM25 vs vector vs hybrid</button>
+    <div id="eval" class="meta"></div>
+  </aside>
+  <section id="detail"><div class="empty">Trigger a scenario to watch the agent investigate.</div></section>
+</main>
+<script>
+let current = null, source = null;
+const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function loadScenarios() {
+  const list = await (await fetch('/api/simulate/scenarios')).json();
+  document.getElementById('scenarios').innerHTML = list.map(s =>
+    `<button onclick="fire('${s.id}')"><span class="sev ${s.severity}">${s.severity}</span>${esc(s.title)}</button>`).join('');
+}
+async function fire(id) {
+  await fetch('/api/simulate/' + id, {method: 'POST'});
+  setTimeout(async () => { await loadIncidents(); const l = await (await fetch('/api/incidents')).json(); if (l.length) openIncident(l[0].id); }, 300);
+}
+async function resetEnv() { await fetch('/api/simulate/reset', {method: 'POST'}); }
+async function loadIncidents() {
+  const list = await (await fetch('/api/incidents')).json();
+  if (!list.length) return;
+  document.getElementById('incidents').innerHTML = list.map(i => `
+    <div class="inc ${i.id === current ? 'active' : ''}" onclick="openIncident('${i.id}')">
+      <div><span class="sev ${i.alert.severity}">${i.alert.severity}</span><b>${i.id}</b> ${esc(i.alert.service)}</div>
+      <div class="status">${i.status}${i.diagnosis ? ' · ' + i.diagnosis.rootCause : ''} · $${i.usage.costUsd.toFixed(4)}</div>
+    </div>`).join('');
+}
+async function openIncident(id) {
+  current = id;
+  if (source) source.close();
+  await render();
+  document.getElementById('steps').innerHTML = '';
+  source = new EventSource(`/api/incidents/${id}/stream`);
+  source.addEventListener('step', e => {
+    const s = JSON.parse(e.data);
+    const el = document.getElementById('steps');
+    if (!el) return;
+    el.insertAdjacentHTML('beforeend', stepHtml(s));
+    if (['DIAGNOSIS', 'APPROVAL', 'USAGE', 'ERROR'].includes(s.type)) { render(true); loadIncidents(); }
+  });
+  loadIncidents();
+}
+function stepHtml(s) {
+  return `<div class="step ${s.type}"><div class="t"><span class="kind">${s.type.replace('_', ' ')}</span>${esc(s.title)}</div>
+          ${s.detail ? `<pre>${esc(s.detail)}</pre>` : ''}</div>`;
+}
+async function render(keepSteps) {
+  const i = await (await fetch('/api/incidents/' + current)).json();
+  const d = i.diagnosis;
+  const head = `
+    <div class="card">
+      <div><span class="sev ${i.alert.severity}">${i.alert.severity}</span><b>${i.id}</b> · ${esc(i.alert.title)}</div>
+      <div class="meta">${esc(i.alert.description)}</div>
+      <div class="meta">Status: <b>${i.status}</b> · ${i.usage.llmCalls} LLM calls · ${i.usage.inputTokens + i.usage.cacheReadTokens + i.usage.cacheWriteTokens} input tokens
+        (${i.usage.cacheReadTokens} from cache) · ${i.usage.outputTokens} output · <b>$${i.usage.costUsd.toFixed(4)}</b></div>
+    </div>
+    ${d ? `<div class="card diag"><h3>${d.rootCause} · ${Math.round(d.confidence * 100)}% confidence</h3>
+      <div>${esc(d.summary)}</div>
+      <h2>Evidence</h2><ul>${d.evidence.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+      <div class="meta">Runbooks cited: ${d.runbooksCited.map(esc).join(', ') || 'none'}</div>
+      <div class="meta">Recommended: ${esc(d.recommendedAction)}</div></div>` : ''}
+    ${i.actions.length ? `<div class="card"><h2 style="margin-top:0">Proposed actions</h2>${i.actions.map(a => `
+      <div style="margin-bottom:8px"><b>${a.type}</b> on <b>${esc(a.service)}</b> · ${a.status}
+        <div class="meta">${esc(a.reason)}</div>
+        ${a.status === 'PENDING' ? `<button class="small approve" onclick="decide('${a.id}','approve')">Approve</button>
+          <button class="small reject" onclick="decide('${a.id}','reject')">Reject</button>` : `<div class="meta">${esc(a.outcome)}</div>`}
+      </div>`).join('')}</div>` : ''}
+    <h2>Agent trace</h2>`;
+  const existing = keepSteps ? document.getElementById('steps')?.innerHTML : '';
+  document.getElementById('detail').innerHTML = head + `<div id="steps">${existing || ''}</div>`;
+}
+async function decide(actionId, verb) {
+  await fetch(`/api/actions/${actionId}/${verb}`, {method: 'POST'});
+}
+async function runEval() {
+  document.getElementById('eval').textContent = 'Running...';
+  const r = await (await fetch('/api/knowledge/eval?k=3')).json();
+  document.getElementById('eval').innerHTML = r.map(m =>
+    `<div><b>${m.mode}</b>: hit@${m.k} ${(m.hitAtK * 100).toFixed(0)}% · recall@${m.k} ${(m.recallAtK * 100).toFixed(0)}% · MRR ${m.mrr.toFixed(2)}</div>`).join('');
+}
+loadScenarios(); loadIncidents(); setInterval(loadIncidents, 4000);
+</script>
+</body>
+</html>

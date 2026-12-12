@@ -1,0 +1,16 @@
+# Free: Google Gemini API free tier. Get a key at https://aistudio.google.com/apikey
+#   export GEMINI_API_KEY=...
+#   SPRING_PROFILES_ACTIVE=gemini mvn spring-boot:run
+# Model names change: check https://ai.google.dev/gemini-api/docs/models and set GEMINI_MODEL.
+copilot:
+  llm:
+    provider: openai-compatible
+    base-url: https://generativelanguage.googleapis.com/v1beta/openai
+    api-key-env: GEMINI_API_KEY
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+    max-output-tokens: 8192
+  pricing:
+    input-per-m-tok: 0
+    output-per-m-tok: 0
+    cache-write-per-m-tok: 0
+    cache-read-per-m-tok: 0

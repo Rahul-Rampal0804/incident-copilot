@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: incident-copilot
+  # The default profile needs no infrastructure: JDBC and Kafka auto-config stay off.
+  # The "infra" profile (application-infra.yml) switches them on.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+
+copilot:
+  llm:
+    provider: anthropic         # anthropic | openai-compatible (see application-groq/gemini/ollama.yml)
+  vector-store: memory          # memory | pgvector
+  agent:
+    model: claude-opus-5-5
+    effort: medium
+    max-tokens: 16000
+    max-steps: 12
+    fallbacks-enabled: true
+  retrieval:
+    top-k: 5
+    rrf-k: 60
+    chunk-max-chars: 1200
+    chunk-overlap-chars: 150
+  pricing:                      # USD per million tokens (Claude Opus 5.5)
+    input-per-m-tok: 4.00
+    output-per-m-tok: 20.00
+    cache-write-per-m-tok: 5.00
+    cache-read-per-m-tok: 0.20
+  alerts:
+    transport: inprocess        # inprocess | kafka
+    topic: incident-alerts

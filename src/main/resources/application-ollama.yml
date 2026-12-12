@@ -1,0 +1,16 @@
+# Free and fully offline: a local model through Ollama (https://ollama.com). Needs disk and RAM:
+# a 7-8B model with good tool use needs ~5 GB disk and 8+ GB RAM free.
+#   ollama pull qwen3:8b
+#   SPRING_PROFILES_ACTIVE=ollama mvn spring-boot:run
+copilot:
+  llm:
+    provider: openai-compatible
+    base-url: http://localhost:11434/v1
+    api-key-env: ""
+    model: ${OLLAMA_MODEL:qwen3:8b}
+    max-output-tokens: 4096
+  pricing:
+    input-per-m-tok: 0
+    output-per-m-tok: 0
+    cache-write-per-m-tok: 0
+    cache-read-per-m-tok: 0
