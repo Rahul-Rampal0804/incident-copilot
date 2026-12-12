@@ -1,0 +1,4 @@
+# Agent eval: no web server, run all scenarios, write target/agent-eval.json, exit.
+spring:
+  main:
+    web-application-type: none

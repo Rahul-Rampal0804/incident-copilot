@@ -16,6 +16,11 @@ public class ApiErrors {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "not found: " + e.getMessage()));
     }
 
+    @ExceptionHandler(DemoLimiter.LimitReachedException.class)
+    public ResponseEntity<Map<String, String>> limited(DemoLimiter.LimitReachedException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", e.getMessage()));
+    }
+
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, String>> conflict(IllegalStateException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));

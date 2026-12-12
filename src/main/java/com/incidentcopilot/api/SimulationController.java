@@ -25,11 +25,14 @@ public class SimulationController {
     private final ScenarioCatalog scenarios;
     private final TelemetryStore telemetry;
     private final AlertPublisher alerts;
+    private final DemoLimiter limiter;
 
-    public SimulationController(ScenarioCatalog scenarios, TelemetryStore telemetry, AlertPublisher alerts) {
+    public SimulationController(ScenarioCatalog scenarios, TelemetryStore telemetry, AlertPublisher alerts,
+                                DemoLimiter limiter) {
         this.scenarios = scenarios;
         this.telemetry = telemetry;
         this.alerts = alerts;
+        this.limiter = limiter;
     }
 
     @GetMapping("/scenarios")
@@ -51,6 +54,7 @@ public class SimulationController {
     }
 
     private Alert fire(Scenario s) {
+        limiter.acquire();
         s.inject().accept(telemetry);
         Alert alert = toAlert(s);
         alerts.publish(alert);

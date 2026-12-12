@@ -1,3 +1,14 @@
+---
+title: Incident Copilot
+emoji: 🚨
+colorFrom: red
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+short_description: AI incident-response agent with tool calling and hybrid RAG
+---
+
 # Incident Copilot
 
 An AI incident-response agent for Java microservices. When an alert fires, a tool-calling LLM agent investigates
@@ -131,6 +142,16 @@ SPRING_PROFILES_ACTIVE=groq,eval mvn spring-boot:run # end-to-end agent eval -> 
 | POST | `/api/actions/{id}/approve` | Human approval |
 | GET | `/api/knowledge/search?q=...&mode=BM25\|VECTOR\|HYBRID` | Compare retrievers on any query |
 | GET | `/api/knowledge/eval?k=3` | Retrieval metrics |
+
+## Deploy a public demo (free, Hugging Face Spaces)
+
+The `Dockerfile` builds and runs the app with the `groq,space` profiles: port 7860 and a cap of
+10 investigations per hour (`DEMO_MAX_PER_HOUR`), so visitors cannot use up the free API key's quota.
+The block at the top of this README is the Space's configuration.
+
+1. Create a Space at huggingface.co/new-space with the **Docker** SDK (blank template).
+2. In the Space's **Settings -> Variables and secrets**, add a secret `GROQ_API_KEY`.
+3. Push this repository to the Space; it builds the image and starts the app.
 
 ## Scenarios
 

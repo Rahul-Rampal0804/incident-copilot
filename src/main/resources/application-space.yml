@@ -1,0 +1,7 @@
+# Public demo (Hugging Face Spaces): the port Spaces expects, and a cap on investigations per hour
+# so visitors cannot use up the free API key's quota. Change it with the DEMO_MAX_PER_HOUR variable.
+server:
+  port: 7860
+copilot:
+  demo:
+    max-investigations-per-hour: ${DEMO_MAX_PER_HOUR:10}

@@ -40,7 +40,7 @@ import java.util.UUID;
 @ConditionalOnProperty(name = "copilot.llm.provider", havingValue = "openai-compatible")
 public class OpenAiCompatibleLlmClient implements LlmClient {
 
-    private static final int MAX_ATTEMPTS = 4;
+    private static final int MAX_ATTEMPTS = 6;
 
     private final ObjectMapper json = ObjectMappers.jsonMapper();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();

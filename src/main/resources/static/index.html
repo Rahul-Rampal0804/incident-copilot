@@ -71,7 +71,8 @@ async function loadScenarios() {
     `<button onclick="fire('${s.id}')"><span class="sev ${s.severity}">${s.severity}</span>${esc(s.title)}</button>`).join('');
 }
 async function fire(id) {
-  await fetch('/api/simulate/' + id, {method: 'POST'});
+  const res = await fetch('/api/simulate/' + id, {method: 'POST'});
+  if (!res.ok) { const e = await res.json().catch(() => ({})); alert(e.error || ('Request failed: ' + res.status)); return; }
   setTimeout(async () => { await loadIncidents(); const l = await (await fetch('/api/incidents')).json(); if (l.length) openIncident(l[0].id); }, 300);
 }
 async function resetEnv() { await fetch('/api/simulate/reset', {method: 'POST'}); }
